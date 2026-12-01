@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-01T09:28:42",
+ "savedAt": "2026-12-01T09:28:55",
  "data": {
   "mqis": [
    [
@@ -2772,7 +2772,7 @@
   ],
   "pos": [
    {
-    "_id": "eddde71fd4",
+    "_id": "74ec0284dc",
     "po_no": "123",
     "po_date": "2026-12-01",
     "project": "Hooter (Iota)",
@@ -2780,7 +2780,7 @@
     "description": "number",
     "supplier": "iota",
     "supplier_email": "hemanth.v@sunmobility.com",
-    "mpn": null,
+    "mpn": "12v",
     "qty": null,
     "unit_price": null,
     "payment_terms": null,
