@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-01T09:27:22",
+ "savedAt": "2026-12-01T09:27:26",
  "data": {
   "mqis": [
    [
@@ -2772,9 +2772,9 @@
   ],
   "pos": [
    {
-    "_id": "426c7737f3",
+    "_id": "419def76d2",
     "po_no": "123",
-    "po_date": null,
+    "po_date": "2026-12-01",
     "project": null,
     "part_no": null,
     "description": null,
