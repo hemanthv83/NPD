@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-01T09:28:04",
+ "savedAt": "2026-12-01T09:28:09",
  "data": {
   "mqis": [
    [
@@ -2772,12 +2772,12 @@
   ],
   "pos": [
    {
-    "_id": "e8549507f2",
+    "_id": "c37eddbe0c",
     "po_no": "123",
     "po_date": "2026-12-01",
     "project": "Hooter (Iota)",
     "part_no": "321",
-    "description": null,
+    "description": "number",
     "supplier": null,
     "supplier_email": null,
     "mpn": null,
