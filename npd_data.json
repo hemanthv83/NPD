@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-02T09:52:14",
+ "savedAt": "2026-12-02T09:52:16",
  "data": {
   "mqis": [
    [
@@ -890,7 +890,7 @@
      "RLB FAN WITH CONNECTOR",
      null,
      6,
-     null,
+     "nos",
      null,
      null,
      null,
