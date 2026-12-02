@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-01T13:52:48",
+ "savedAt": "2026-12-02T09:51:41",
  "data": {
   "mqis": [
    [
@@ -693,7 +693,7 @@
    ],
    [
     [
-     1,
+     "1",
      2040220110,
      "1\" INCH TIE BASE",
      "OR",
@@ -705,7 +705,7 @@
      2.5
     ],
     [
-     2,
+     "2",
      2040220325,
      "TERMINAL BLOCK M5",
      "OR",
@@ -717,7 +717,7 @@
      41
     ],
     [
-     3,
+     "3",
      2040120114,
      "SPD",
      "D0",
@@ -729,7 +729,7 @@
      1400
     ],
     [
-     4,
+     "4",
      2040120060,
      "CABLE TIE 200MM - WHITE",
      "A",
@@ -741,7 +741,7 @@
      0.65
     ],
     [
-     5,
+     "5",
      2040220369,
      "SHUNT COIL-24VDC",
      "D0",
@@ -753,7 +753,7 @@
      390
     ],
     [
-     6,
+     "6",
      2040220043,
      "TB END CLAMPS",
      "OR",
@@ -765,7 +765,7 @@
      8
     ],
     [
-     7,
+     "7",
      2040210792,
      "SOUTH-CO 8 SERIES, DOCK DOOR LOCK - 3DS",
      "D1",
@@ -777,7 +777,7 @@
      1750
     ],
     [
-     8,
+     "8",
      2040220373,
      "FERRITE CORE 182 OHM HINGED 5MM",
      "D0",
@@ -789,7 +789,7 @@
      100
     ],
     [
-     9,
+     "9",
      2040220304,
      "EMERGENCY PUSH BUTTON",
      "D0",
@@ -801,7 +801,7 @@
      263
     ],
     [
-     10,
+     "10",
      2040220367,
      "RCBO 40A-4P",
      "D0",
@@ -813,7 +813,7 @@
      2030
     ],
     [
-     11,
+     "11",
      2040220372,
      "SOCKET FOR MINATURE POWER RELAY-6DS",
      "D0",
@@ -825,7 +825,7 @@
      220
     ],
     [
-     12,
+     "12",
      2040220370,
      "MINATURE POWER RELAY-6DS",
      "D0",
@@ -837,7 +837,7 @@
      112
     ],
     [
-     13,
+     "13",
      2040220368,
      "AUXILARY SWITCH-1C/O",
      "D0",
@@ -849,7 +849,7 @@
      195
     ],
     [
-     14,
+     "14",
      2040220366,
      "ENERGY METER-3PH",
      "D0",
@@ -861,7 +861,7 @@
      1524
     ],
     [
-     15,
+     "15",
      2040220371,
      "MCB 16A 1P-6DS",
      "D0",
@@ -873,7 +873,7 @@
      99
     ],
     [
-     16,
+     "16",
      2040220302,
      "MCB-6A 230VAC SP",
      "D1",
@@ -3942,6 +3942,35 @@
      "plan",
      "actual",
      "remarks"
+    ],
+    "renumber": true,
+    "hidden": []
+   },
+   "ds6": {
+    "custom": {},
+    "labels": {
+     "slno": "S. No.",
+     "partno": "Part No.",
+     "partname": "Part Name",
+     "rev": "Rev",
+     "qty": "Qty",
+     "uom": "UOM",
+     "qty50": "Qyt Required for 50  Sets",
+     "vendor": "Vendor",
+     "mpn": "MAKE/MPN",
+     "price": "Unit Cost"
+    },
+    "order": [
+     "slno",
+     "partno",
+     "partname",
+     "rev",
+     "qty",
+     "uom",
+     "qty50",
+     "vendor",
+     "mpn",
+     "price"
     ],
     "renumber": true,
     "hidden": []
