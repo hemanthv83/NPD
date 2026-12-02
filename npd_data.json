@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-02T09:54:23",
+ "savedAt": "2026-12-02T09:54:42",
  "data": {
   "mqis": [
    [
@@ -3630,9 +3630,9 @@
     "subject": "Purchase Order 123 – Acknowledgement and Delivery Confirmation",
     "body": "Dear iota Team,\n\nGreetings from Sun Mobility!\n\nPurchase Order 123 dated 01 Dec 26 has been released to you. The PO copy will follow separately.\n\nPO details:\n  1. 321 – number | Qty: 50 | Unit price: ₹ 136.00\n\nPayment terms: 30 days\nDelivery address: SMPL UNIT1\n\nKindly acknowledge the order and confirm the expected delivery date (ETA) at the earliest.\n\nPlease ensure the material is delivered as per the agreed specifications and commercial terms.\n\nRegards,\nNPD Team\nSun Mobility",
     "attachments": [],
-    "status": "Draft",
+    "status": "Approved – send from Outlook",
     "created": "2026-12-01T09:30:29",
-    "updated": "2026-12-02T09:54:23",
+    "updated": "2026-12-02T09:54:42",
     "sent_at": null,
     "method": null,
     "error": null,
@@ -3675,6 +3675,18 @@
     "cc": "",
     "subject": "Purchase Order 123 – Acknowledgement and Delivery Confirmation",
     "detail": ""
+   },
+   {
+    "at": "2026-12-02T09:54:42",
+    "event": "Approved",
+    "email_id": "b3cffa679b",
+    "type": "PO approval",
+    "ref": "123",
+    "supplier": "iota",
+    "to": "hemanth.v@sunmobility.com",
+    "cc": "",
+    "subject": "Purchase Order 123 – Acknowledgement and Delivery Confirmation",
+    "detail": "for manual sending from Outlook"
    }
   ],
   "settings": {
