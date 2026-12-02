@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-02T09:51:41",
+ "savedAt": "2026-12-02T09:51:49",
  "data": {
   "mqis": [
    [
@@ -883,6 +883,18 @@
      "K.H TRADERS",
      "C&S/CSMBS1C6",
      99
+    ],
+    [
+     "17",
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
     ]
    ]
   ],
