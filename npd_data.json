@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-02T09:52:16",
+ "savedAt": "2026-12-02T09:53:37",
  "data": {
   "mqis": [
    [
@@ -2783,6 +2783,28 @@
    }
   ],
   "pos": [
+   {
+    "_id": "90bfe88121",
+    "po_no": null,
+    "po_date": null,
+    "project": null,
+    "part_no": null,
+    "description": null,
+    "supplier": null,
+    "supplier_email": null,
+    "mpn": null,
+    "qty": null,
+    "unit_price": null,
+    "payment_terms": null,
+    "delivery_address": null,
+    "attachment": null,
+    "approval": null,
+    "ack": null,
+    "promised_date": null,
+    "actual_date": null,
+    "received_qty": null,
+    "remarks": null
+   },
    {
     "_id": "2458cb1fc3",
     "po_no": "123",
