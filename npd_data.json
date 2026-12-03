@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T13:44:39",
+ "savedAt": "2026-12-03T13:46:15",
  "data": {
   "mqis": [
    [
@@ -3621,6 +3621,24 @@
   ],
   "emails": [
    {
+    "id": "708b635c9a",
+    "type": "Escalation",
+    "ref": "PO 123",
+    "supplier": "iota",
+    "to": "hemanth.v@sunmobility.com",
+    "cc": "",
+    "subject": "ESCALATION – Pending actions from iota (1 item(s))",
+    "body": "Dear iota Team,\n\nDespite earlier reminders, we have not yet received your acknowledgement of the Purchase Order below. This is now affecting our development and production plan.\n\n  1. PO 123 | 321 | number | PO dated 01 Dec 26 | 2 day(s) pending\n\nPlease treat this as top priority and share a written closure plan with committed dates within 24 hours.\n\nRegards,\nNPD Team\nSun Mobility",
+    "attachments": [],
+    "status": "Draft",
+    "created": "2026-12-03T13:46:15",
+    "updated": null,
+    "sent_at": null,
+    "method": null,
+    "error": null,
+    "source": "AI assistant"
+   },
+   {
     "id": "dd93bdd792",
     "type": "Escalation",
     "ref": "PO 123",
@@ -3710,6 +3728,18 @@
     "at": "2026-12-03T13:44:39",
     "event": "Draft created",
     "email_id": "dd93bdd792",
+    "type": "Escalation",
+    "ref": "PO 123",
+    "supplier": "iota",
+    "to": "hemanth.v@sunmobility.com",
+    "cc": "",
+    "subject": "ESCALATION – Pending actions from iota (1 item(s))",
+    "detail": "AI assistant"
+   },
+   {
+    "at": "2026-12-03T13:46:15",
+    "event": "Draft created",
+    "email_id": "708b635c9a",
     "type": "Escalation",
     "ref": "PO 123",
     "supplier": "iota",
