@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:45:40",
+ "savedAt": "2026-12-03T07:46:00",
  "data": {
   "mqis": [
    [
@@ -2244,7 +2244,7 @@
       "Sample validation and release of validation report",
       "2026-12-03",
       "2026-11-16",
-      null
+      "product"
      ],
      [
       18,
