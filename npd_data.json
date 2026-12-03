@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:47:06",
+ "savedAt": "2026-12-03T07:47:41",
  "data": {
   "mqis": [
    [
@@ -2201,7 +2201,7 @@
       11,
       "Receipt of samples with QA documents and reports",
       "2026-09-04",
-      null,
+      "2026-12-03",
       "SNMP card was committed for 01-Sep-2026 but was not received as committed."
      ],
      [
