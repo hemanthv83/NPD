@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:45:09",
+ "savedAt": "2026-12-03T07:45:14",
  "data": {
   "mqis": [
    [
@@ -2249,7 +2249,7 @@
      [
       18,
       "DVVP result",
-      null,
+      "2027-01-15",
       null,
       null
      ],
