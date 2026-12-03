@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:47:53",
+ "savedAt": "2026-12-03T07:48:21",
  "data": {
   "mqis": [
    [
@@ -2194,7 +2194,7 @@
       10,
       "Release of sample PO",
       "2026-09-02",
-      null,
+      "2026-12-03",
       "PO release dependent on technical and commercial closure."
      ],
      [
