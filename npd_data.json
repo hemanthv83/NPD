@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:51:22",
+ "savedAt": "2026-12-03T08:35:36",
  "data": {
   "mqis": [
    [
@@ -2869,7 +2869,7 @@
    {
     "_id": "3a3953f211",
     "sl": 1,
-    "part_no": 2040211731,
+    "part_no": "2040211731",
     "description": "CCU-LNV SE50 (512GB)",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -2885,7 +2885,7 @@
    {
     "_id": "1b9931cad5",
     "sl": 2,
-    "part_no": 2040220289,
+    "part_no": "2040220289",
     "description": "UPS WITHOUT ISOLATION 1KVA",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -2901,7 +2901,7 @@
    {
     "_id": "8bc1fc86c6",
     "sl": 3,
-    "part_no": 2040310081,
+    "part_no": "2040310081",
     "description": "DOCK FAN WITH CONNECTOR_DC 190 CFM",
     "p1r5_qty": 16,
     "sp_qty": 16,
@@ -2917,7 +2917,7 @@
    {
     "_id": "de2c6c47cc",
     "sl": 4,
-    "part_no": 2040220295,
+    "part_no": "2040220295",
     "description": "FERRITE CORE-DISPLAY TOUCH CABLE",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -2933,7 +2933,7 @@
    {
     "_id": "59ac67f29b",
     "sl": 5,
-    "part_no": 2040220089,
+    "part_no": "2040220089",
     "description": "40X80 CABLE TRUFF FRLS",
     "p1r5_qty": 2,
     "sp_qty": 2,
@@ -2949,7 +2949,7 @@
    {
     "_id": "07a84d1564",
     "sl": 6,
-    "part_no": 2040120005,
+    "part_no": "2040120005",
     "description": "DC DC 24-12 CONVERTER",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -2965,7 +2965,7 @@
    {
     "_id": "5561581fa9",
     "sl": 7,
-    "part_no": 2040220058,
+    "part_no": "2040220058",
     "description": "MODBUS TEMP/HUMIDITY SENSOR",
     "p1r5_qty": 2,
     "sp_qty": 2,
@@ -2981,7 +2981,7 @@
    {
     "_id": "88d8ac4fc8",
     "sl": 8,
-    "part_no": 2040220110,
+    "part_no": "2040220110",
     "description": "CABLE MANAGEMENT",
     "p1r5_qty": 19,
     "sp_qty": 15,
@@ -2992,12 +2992,12 @@
     "insp": 0,
     "store_stock": 1343,
     "wip": 1140,
-    "remarks": "30th-100 Set"
+    "remarks": "263 sets received under GRN"
    },
    {
     "_id": "7e2a0bfdc2",
     "sl": 9,
-    "part_no": 2040120114,
+    "part_no": "2040120114",
     "description": "SPD",
     "p1r5_qty": 1,
     "sp_qty": null,
@@ -3013,7 +3013,7 @@
    {
     "_id": "aa196c5f88",
     "sl": 10,
-    "part_no": 2040220173,
+    "part_no": "2040220173",
     "description": "2A GLASS FUSE",
     "p1r5_qty": 4,
     "sp_qty": 4,
@@ -3029,7 +3029,7 @@
    {
     "_id": "cac53d8b46",
     "sl": 11,
-    "part_no": 2040220325,
+    "part_no": "2040220325",
     "description": "TERMINAL BLOCK M5",
     "p1r5_qty": 6,
     "sp_qty": null,
@@ -3045,7 +3045,7 @@
    {
     "_id": "be89cc8e98",
     "sl": 12,
-    "part_no": 2040220153,
+    "part_no": "2040220153",
     "description": "EMERGENCY SWITCH",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3061,7 +3061,7 @@
    {
     "_id": "6246605a7a",
     "sl": 13,
-    "part_no": 2050220223,
+    "part_no": "2050220223",
     "description": "PIN LUGS 0.5 SQ.MM CE005008",
     "p1r5_qty": 8,
     "sp_qty": 8,
@@ -3077,7 +3077,7 @@
    {
     "_id": "0468bd05e0",
     "sl": 14,
-    "part_no": 2040420001,
+    "part_no": "2040420001",
     "description": "MULTI PORT USB HUB",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3093,7 +3093,7 @@
    {
     "_id": "aff987e969",
     "sl": 15,
-    "part_no": 2040220084,
+    "part_no": "2040220084",
     "description": "PANEL LAMP",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3109,7 +3109,7 @@
    {
     "_id": "4fb4d424b9",
     "sl": 16,
-    "part_no": 2040220221,
+    "part_no": "2040220221",
     "description": "4P RCCB 30MA,32A -C&S",
     "p1r5_qty": 2,
     "sp_qty": null,
@@ -3125,7 +3125,7 @@
    {
     "_id": "902d1c5a26",
     "sl": 17,
-    "part_no": 2040130116,
+    "part_no": "2040130116",
     "description": "RCCB 2 POLE 40A",
     "p1r5_qty": 1,
     "sp_qty": null,
@@ -3141,7 +3141,7 @@
    {
     "_id": "0dced66d4e",
     "sl": 18,
-    "part_no": 2040220043,
+    "part_no": "2040220043",
     "description": "TB END CLAMPS",
     "p1r5_qty": 4,
     "sp_qty": 4,
@@ -3157,7 +3157,7 @@
    {
     "_id": "7821a05399",
     "sl": 19,
-    "part_no": 2040220198,
+    "part_no": "2040220198",
     "description": "SEALING GLAND M40 X 1.5 - TRGM40B",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3173,7 +3173,7 @@
    {
     "_id": "858503932b",
     "sl": 20,
-    "part_no": 2040310045,
+    "part_no": "2040310045",
     "description": "PANEL MOUNT RJ45 CONNECTOR",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3189,7 +3189,7 @@
    {
     "_id": "2fbfd67bd9",
     "sl": 21,
-    "part_no": 2040220167,
+    "part_no": "2040220167",
     "description": "RING TERMINAL M5,16SQMM WIRE",
     "p1r5_qty": 5,
     "sp_qty": null,
@@ -3205,7 +3205,7 @@
    {
     "_id": "f3e59c9ee7",
     "sl": 22,
-    "part_no": 2040220170,
+    "part_no": "2040220170",
     "description": "EMERGENCY SW WARNING PLATE",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3221,7 +3221,7 @@
    {
     "_id": "88a059d932",
     "sl": 23,
-    "part_no": 2040220169,
+    "part_no": "2040220169",
     "description": "EMERGENCY SWITCH COVER",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3237,7 +3237,7 @@
    {
     "_id": "c4ea19b494",
     "sl": 24,
-    "part_no": 2040220078,
+    "part_no": "2040220078",
     "description": "ETHERNET S/W",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3253,7 +3253,7 @@
    {
     "_id": "8cfc6887e3",
     "sl": 25,
-    "part_no": 2040220248,
+    "part_no": "2040220248",
     "description": "ENERGY METER 230V-1 PHASE",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3269,7 +3269,7 @@
    {
     "_id": "d734ffb283",
     "sl": 26,
-    "part_no": 2040220096,
+    "part_no": "2040220096",
     "description": "6MM SPIRAL FR GRADE",
     "p1r5_qty": 5,
     "sp_qty": 5,
@@ -3285,7 +3285,7 @@
    {
     "_id": "a901788f13",
     "sl": 27,
-    "part_no": 2040410012,
+    "part_no": "2040410012",
     "description": "VCI EMITTER",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3301,7 +3301,7 @@
    {
     "_id": "c11c8a4747",
     "sl": 28,
-    "part_no": 2040220128,
+    "part_no": "2040220128",
     "description": "2 WAY TB FOR PANEL LAMP",
     "p1r5_qty": 3,
     "sp_qty": 2,
@@ -3317,7 +3317,7 @@
    {
     "_id": "bc29384b55",
     "sl": 29,
-    "part_no": 2040220296,
+    "part_no": "2040220296",
     "description": "FERRITE CORE-HDMI CABLE",
     "p1r5_qty": 1,
     "sp_qty": 1,
@@ -3333,7 +3333,7 @@
    {
     "_id": "a02c06a3cb",
     "sl": 30,
-    "part_no": 2040310003,
+    "part_no": "2040310003",
     "description": "12V VRLA BATTERY",
     "p1r5_qty": 3,
     "sp_qty": 3,
@@ -3349,7 +3349,7 @@
    {
     "_id": "3569e74b7c",
     "sl": 31,
-    "part_no": 2040220419,
+    "part_no": "2040220419",
     "description": "MQIS DOOR LIMIT SWITCH",
     "p1r5_qty": 2,
     "sp_qty": 3,
@@ -3365,7 +3365,7 @@
    {
     "_id": "bee56bd479",
     "sl": 32,
-    "part_no": 2040220097,
+    "part_no": "2040220097",
     "description": "9MM SPIRAL FR GRADE",
     "p1r5_qty": null,
     "sp_qty": 10,
@@ -3381,7 +3381,7 @@
    {
     "_id": "87bba75af4",
     "sl": 33,
-    "part_no": 2040220387,
+    "part_no": "2040220387",
     "description": "ENERGY METER-3PH",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3397,7 +3397,7 @@
    {
     "_id": "1bfeedaad3",
     "sl": 34,
-    "part_no": 2040220379,
+    "part_no": "2040220379",
     "description": "3POLE POWER TERMINAL BLOCK",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3413,7 +3413,7 @@
    {
     "_id": "322d451e5b",
     "sl": 35,
-    "part_no": 2040220148,
+    "part_no": "2040220148",
     "description": "INDICATION LAMP Y, 22.5MM DIA, YELLOW COLOUR",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3429,7 +3429,7 @@
    {
     "_id": "4f907303cc",
     "sl": 36,
-    "part_no": 2040220378,
+    "part_no": "2040220378",
     "description": "RCCB 2POLE 63A",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3445,7 +3445,7 @@
    {
     "_id": "711872eac1",
     "sl": 37,
-    "part_no": 2040220149,
+    "part_no": "2040220149",
     "description": "INDICATION LAMP B, 22.5MM DIA, BLUE COLOUR",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3461,7 +3461,7 @@
    {
     "_id": "db927e9e19",
     "sl": 38,
-    "part_no": 2040220147,
+    "part_no": "2040220147",
     "description": "INDICATION LAMP R, 22.5MM DIA, RED COLOUR",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3477,7 +3477,7 @@
    {
     "_id": "ca590017d8",
     "sl": 39,
-    "part_no": 2040220377,
+    "part_no": "2040220377",
     "description": "RCCB 4POLE 63A",
     "p1r5_qty": null,
     "sp_qty": 2,
@@ -3493,7 +3493,7 @@
    {
     "_id": "bb0873c885",
     "sl": 40,
-    "part_no": 2040220386,
+    "part_no": "2040220386",
     "description": "3POLE CONTACTOR 230VAC 60A",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3509,7 +3509,7 @@
    {
     "_id": "75739b05a9",
     "sl": 41,
-    "part_no": 2040220385,
+    "part_no": "2040220385",
     "description": "CURRENT TRANSFORMER-CT",
     "p1r5_qty": null,
     "sp_qty": 3,
@@ -3525,7 +3525,7 @@
    {
     "_id": "b53083c338",
     "sl": 42,
-    "part_no": 2040220388,
+    "part_no": "2040220388",
     "description": "6A FUSE TB",
     "p1r5_qty": null,
     "sp_qty": 4,
@@ -3541,7 +3541,7 @@
    {
     "_id": "996ab592a6",
     "sl": 43,
-    "part_no": 2040220389,
+    "part_no": "2040220389",
     "description": "MCCB FOR STATION PROTECTION",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3557,7 +3557,7 @@
    {
     "_id": "ed610cd7e1",
     "sl": 44,
-    "part_no": 2030220047,
+    "part_no": "2030220047",
     "description": "TERMINAL_BLOCK_M8XM8",
     "p1r5_qty": null,
     "sp_qty": 2,
@@ -3573,7 +3573,7 @@
    {
     "_id": "40f4db54c3",
     "sl": 45,
-    "part_no": 2040220301,
+    "part_no": "2040220301",
     "description": "SURGE PROTECTION DEVICE -TYPE 2",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3589,7 +3589,7 @@
    {
     "_id": "3b3025418b",
     "sl": 46,
-    "part_no": 2040220383,
+    "part_no": "2040220383",
     "description": "VOLTAGE PROTECTION RELAY-UVOV",
     "p1r5_qty": null,
     "sp_qty": 1,
@@ -3605,7 +3605,7 @@
    {
     "_id": "74f7cebb44",
     "sl": 47,
-    "part_no": 2040220384,
+    "part_no": "2040220384",
     "description": "16A 10KA DOUBLE POLE MCB",
     "p1r5_qty": null,
     "sp_qty": 1,
