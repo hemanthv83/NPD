@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:46:00",
+ "savedAt": "2026-12-03T07:46:54",
  "data": {
   "mqis": [
    [
@@ -2244,7 +2244,7 @@
       "Sample validation and release of validation report",
       "2026-12-03",
       "2026-11-16",
-      "product"
+      "in DVVP we have find SNMP version change. so again validation restarted."
      ],
      [
       18,
