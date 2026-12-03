@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:51:14",
+ "savedAt": "2026-12-03T07:51:22",
  "data": {
   "mqis": [
    [
@@ -1312,7 +1312,7 @@
       "Technical Discussion & finalisation of supplier (Re-evaluation)",
       "2026-12-04",
       null,
-      "During DV we are facing SNMP card issue supplier confirem open issue will by 4-dec"
+      "During DV, we identified an issue with the SNMP card. The supplier has confirmed that the issue will be resolved by 4th December."
      ],
      [
       16,
