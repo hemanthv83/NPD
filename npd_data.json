@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T07:49:12",
+ "savedAt": "2026-12-03T07:49:17",
  "data": {
   "mqis": [
    [
@@ -1310,7 +1310,7 @@
      [
       15,
       "Technical Discussion & finalisation of supplier (Re-evaluation)",
-      null,
+      "2026-12-03",
       "2026-12-03",
       null
      ],
