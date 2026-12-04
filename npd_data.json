@@ -1,6 +1,6 @@
 {
  "app": "NPD & Sourcing Management",
- "savedAt": "2026-12-03T13:46:15",
+ "savedAt": "2026-12-04T05:45:03",
  "data": {
   "mqis": [
    [
@@ -2851,7 +2851,7 @@
    {
     "_id": "82d652b780",
     "ecn_no": "00391",
-    "ecn_date": "2026-11-30",
+    "ecn_date": null,
     "type": "ECR",
     "project": "UPS - Numeric",
     "part_no": null,
