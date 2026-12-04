@@ -85,8 +85,64 @@ def blank(v) -> bool:
     return v is None or (isinstance(v, float) and pd.isna(v)) or str(v).strip() == ""
 
 
+_MON = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+
+
+def _mkdate(y, m, d):
+    try:
+        return date(int(y), int(m), int(d))
+    except (ValueError, TypeError):
+        return None
+
+
+def _yr(y, t):
+    if not y:
+        return t.year
+    y = int(y)
+    return 2000 + y if y < 100 else y
+
+
+def parse_date_text(s):
+    """Typed date → date or None. Day comes first (Indian format).
+    Accepts 30-11-26, 30/11/2026, 30.11.26, 30-Nov-26, 30 Nov 2026, Nov 30 2026, 30 Nov (this year), 30/11,
+    2026-11-30, 30112026, an Excel serial number, today / yesterday / tomorrow, +7 (days), -2w (weeks)."""
+    s = str(s or "").strip().lower()
+    if not s:
+        return None
+    t = date.today()
+    if s in ("today", "t", "now"):
+        return t
+    if s == "yesterday":
+        return t - timedelta(days=1)
+    if s == "tomorrow":
+        return t + timedelta(days=1)
+    m = re.fullmatch(r"([+-])\s*(\d{1,3})\s*([dw]?)", s)
+    if m:
+        n = int(m[2]) * (7 if m[3] == "w" else 1)
+        return t + timedelta(days=n if m[1] == "+" else -n)
+    m = re.match(r"(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", s)
+    if m:
+        return _mkdate(m[1], m[2], m[3])
+    m = re.fullmatch(r"(\d{1,2})[-/. ](\d{1,2})(?:[-/. ](\d{2}|\d{4}))?", s)
+    if m:
+        return _mkdate(_yr(m[3], t), m[2], m[1])
+    m = re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)?[-/. ]*([a-z]{3,9})\.?(?:[-/., ]*(\d{2}|\d{4}))?", s)
+    if m and m[2][:3] in _MON:
+        return _mkdate(_yr(m[3], t), _MON[m[2][:3]], m[1])
+    m = re.fullmatch(r"([a-z]{3,9})\.?[-/. ]*(\d{1,2})(?:st|nd|rd|th)?(?:[-/., ]+(\d{2}|\d{4}))?", s)
+    if m and m[1][:3] in _MON:
+        return _mkdate(_yr(m[3], t), _MON[m[1][:3]], m[2])
+    m = re.fullmatch(r"(\d{2})(\d{2})(\d{4})", s)
+    if m:
+        return _mkdate(m[3], m[2], m[1])
+    m = re.fullmatch(r"(\d{5})(?:\.\d+)?", s)
+    if m and 20000 <= int(m[1]) <= 80000:  # Excel serial date
+        return date(1899, 12, 30) + timedelta(days=int(m[1]))
+    return None
+
+
 def to_date(v):
-    """Accept date, datetime, ISO string → date or None."""
+    """Accept date, datetime, ISO string or a typed date (see parse_date_text) → date or None."""
     if blank(v):
         return None
     if isinstance(v, datetime):
@@ -95,10 +151,11 @@ def to_date(v):
         return v
     if isinstance(v, pd.Timestamp):
         return None if pd.isna(v) else v.date()
-    try:
-        return datetime.strptime(str(v)[:10], "%Y-%m-%d").date()
-    except ValueError:
+    if isinstance(v, bool):
         return None
+    if isinstance(v, (int, float)):
+        return date(1899, 12, 30) + timedelta(days=int(v)) if 20000 <= v <= 80000 else None
+    return parse_date_text(v)
 
 
 def iso(v):
@@ -1478,7 +1535,10 @@ GRID_HTML = r"""<!doctype html><html><head><meta charset="utf-8">
  #bar .sep{width:1px;height:20px;background:#D8DFE8;margin:0 4px}
  #st{margin-left:auto;font-size:12px;color:#5D6B7C}
  #st.err{color:#C2372D;font-weight:600}
- #hint{font-size:11.5px;color:#5D6B7C;padding:0 2px 6px}
+ #hint{font-size:11.5px;color:#5D6B7C;padding:0 2px 6px;line-height:1.5}
+ #hint code{background:#EEF2F7;padding:0 4px;border-radius:3px}
+ #dpick{font:12px "Segoe UI",Arial;border:1px solid #D8DFE8;border-radius:6px;padding:3px 6px}
+ .jexcel > tbody > tr > td.baddate{background:#FBE1DE !important;color:#C2372D}
  .jexcel > thead > tr > td{background:#1F4E78 !important;color:#fff !important;font-weight:600;border-color:#3d6a93 !important}
  .jexcel > tbody > tr > td:first-child{background:#EEF2F7}
  .jexcel > tbody > tr > td{font-size:12.5px}
@@ -1489,8 +1549,14 @@ GRID_HTML = r"""<!doctype html><html><head><meta charset="utf-8">
  <button id="b-undo" title="Ctrl+Z">↶ Undo</button><button id="b-redo" title="Ctrl+Y">↷ Redo</button><span class="sep"></span>
  <button id="b-rowa" title="Insert a row above the selected cell">+ Row above</button><button id="b-rowb" title="Insert a row below the selected cell">+ Row below</button>
  <button id="b-coll" title="Insert a column left of the selected cell">+ Column left</button><button id="b-colr" title="Insert a column right of the selected cell">+ Column right</button>
- <button id="b-ren" style="display:none">Renumber</button><span id="st"></span></div>
-<div id="hint">Right-click a cell or a column header to insert, delete or rename. Drag a row number or a header to move it. Double-click a header to rename. Changes save automatically.</div>
+ <button id="b-ren" style="display:none">Renumber</button>
+ <span class="sep dt"></span><span class="dt" style="font-size:12px;color:#5D6B7C">📅 Date for selected cell:</span>
+ <input id="dpick" class="dt" type="date" title="Select a date cell first, then pick a date here">
+ <button id="b-today" class="dt" title="Put today's date in the selected date cell(s)">Today</button>
+ <button id="b-clr" class="dt" title="Clear the selected date cell(s)">Clear date</button>
+ <span id="st"></span></div>
+<div id="hint">Right-click a cell or a column header to insert, delete or rename. Drag a row number or a header to move it. Double-click a header to rename. Changes save automatically.<br>
+<b>Dates:</b> type in the cell, e.g. <code>30-11-26</code>, <code>30/11/2026</code>, <code>30 Nov</code>, <code>today</code>, <code>+7</code> (7 days from today). Or select the cell and use the 📅 box / Today button above.</div>
 <div id="sheet"></div>
 <script>
 const post=(type,o)=>window.parent.postMessage(Object.assign({isStreamlitMessage:true,type:type},o||{}),"*");
@@ -1500,10 +1566,51 @@ function height(){post("streamlit:setFrameHeight",{height:document.body.scrollHe
 function status(t,err){const s=$("st");s.textContent=t||"";s.className=err?"err":"";}
 let lastSel=null;
 function sel(){return lastSel;}
-function payload(){const cols=table.options.columns;return{rev:rev,nonce:Date.now()+"-"+Math.random(),headers:table.getHeaders(true),
-  ids:cols.map(c=>c.name||null),data:table.getData(false)};}
-function changed(){if(table&&table.ignoreEvents)return;status("Saving…");clearTimeout(timer);
-  timer=setTimeout(()=>{post("streamlit:setComponentValue",{value:payload(),dataType:"json"});},700);}
+/* ---------- dates: typed in any common format (day first), shown as 30-Nov-26, sent as 2026-11-30 ---------- */
+const MON=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const MONC=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function mk(y,m,d){y=+y;m=+m;d=+d;const x=new Date(y,m-1,d);return(x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d)?x:null;}
+function yr(y){if(!y)return new Date().getFullYear();y=+y;return y<100?2000+y:y;}
+function today0(){const t=new Date();t.setHours(0,0,0,0);return t;}
+function parseDate(v){let s=String(v==null?"":v).trim().toLowerCase();if(!s)return null;let m;const t=today0();
+  if(s==="today"||s==="t"||s==="now")return t;
+  if(s==="yesterday"){t.setDate(t.getDate()-1);return t;}
+  if(s==="tomorrow"){t.setDate(t.getDate()+1);return t;}
+  if((m=s.match(/^([+-])\s*(\d{1,3})\s*([dw]?)$/))){const n=(+m[2])*(m[3]==="w"?7:1);t.setDate(t.getDate()+(m[1]==="+"?n:-n));return t;}
+  if((m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)))return mk(m[1],m[2],m[3]);
+  if((m=s.match(/^(\d{1,2})[-\/. ](\d{1,2})(?:[-\/. ](\d{2}|\d{4}))?$/)))return mk(yr(m[3]),m[2],m[1]);
+  if((m=s.match(/^(\d{1,2})(?:st|nd|rd|th)?[-\/. ]*([a-z]{3,9})\.?(?:[-\/., ]*(\d{2}|\d{4}))?$/))&&MON.indexOf(m[2].slice(0,3))>=0)
+    return mk(yr(m[3]),MON.indexOf(m[2].slice(0,3))+1,m[1]);
+  if((m=s.match(/^([a-z]{3,9})\.?[-\/. ]*(\d{1,2})(?:st|nd|rd|th)?(?:[-\/., ]+(\d{2}|\d{4}))?$/))&&MON.indexOf(m[1].slice(0,3))>=0)
+    return mk(yr(m[3]),MON.indexOf(m[1].slice(0,3))+1,m[2]);
+  if((m=s.match(/^(\d{2})(\d{2})(\d{4})$/)))return mk(m[3],m[2],m[1]);
+  if((m=s.match(/^(\d{5})(?:\.\d+)?$/))&&+m[1]>=20000&&+m[1]<=80000){const x=new Date(1899,11,30);x.setDate(x.getDate()+(+m[1]));return x;}
+  return null;}
+const p2=n=>String(n).padStart(2,"0");
+function fmtDate(d){return p2(d.getDate())+"-"+MONC[d.getMonth()]+"-"+String(d.getFullYear()).slice(2);}
+function isoDate(d){return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate());}
+function dateCols(){return table.options.columns.map((c,i)=>c&&c.isDate?i:-1).filter(i=>i>=0);}
+function quiet(fn){table.ignoreEvents=true;table.ignoreHistory=true;try{fn();}finally{table.ignoreEvents=false;table.ignoreHistory=false;}}
+/* re-format typed dates in place; return the cells that could not be understood */
+function normalizeDates(){const bad=[];const dc=dateCols();if(!dc.length)return bad;
+  quiet(()=>{for(let r=0;r<table.rows.length;r++){for(const ci of dc){const v=table.getValueFromCoords(ci,r);const td=table.getCellFromCoords(ci,r);
+    if(v===""||v==null){if(td)td.classList.remove("baddate");continue;}
+    const d=parseDate(v);if(!d){bad.push({r:r,c:ci,v:v});if(td)td.classList.add("baddate");continue;}
+    if(td)td.classList.remove("baddate");const f=fmtDate(d);if(f!==String(v))table.setValueFromCoords(ci,r,f,true);}}});
+  return bad;}
+function selectedDateCells(){const s=sel();if(!s||!table)return[];const dc=dateCols();const out=[];
+  for(let y=s.y1;y<=s.y2;y++)for(let x=s.x1;x<=s.x2;x++)if(dc.indexOf(x)>=0)out.push([x,y]);return out;}
+function putDate(val){const cells=selectedDateCells();
+  if(!cells.length){status("Click a date cell first (e.g. Plan Date / Actual Date), then pick the date.",true);return;}
+  cells.forEach(([x,y])=>table.setValueFromCoords(x,y,val,true));changed();}
+function payload(){const cols=table.options.columns;const dc=dateCols();
+  const data=table.getData(false).map(row=>row.map((v,ci)=>{if(dc.indexOf(ci)<0||v===""||v==null)return v;const d=parseDate(v);return d?isoDate(d):v;}));
+  return{rev:rev,nonce:Date.now()+"-"+Math.random(),headers:table.getHeaders(true),ids:cols.map(c=>c.name||null),data:data};}
+function changed(){if(table&&table.ignoreEvents)return;clearTimeout(timer);
+  timer=setTimeout(()=>{const bad=normalizeDates();
+    if(bad.length){const b=bad[0];const h=table.getHeaders(true)[b.c];
+      status("Date not understood: \""+b.v+"\" (row "+(b.r+1)+", "+h+"). Type like 30-11-26 or 30 Nov 26. Not saved until fixed.",true);return;}
+    status("Saving…");post("streamlit:setComponentValue",{value:payload(),dataType:"json"});},600);}
 function isLocked(i){const c=table.options.columns[i];return c&&c.name&&(c.locked||String(c.name).startsWith("__comp_"));}
 function renumber(){if(!args||!args.renumber)return;const ci=table.options.columns.findIndex(c=>c.name===args.renumber);if(ci<0)return;
   for(let r=0;r<table.rows.length;r++)table.setValueFromCoords(ci,r,r+1,true);changed();}
@@ -1522,6 +1629,8 @@ function build(a){lastSel=null;const el=$("sheet");if(table){try{jspreadsheet.de
    onchange:changed,oninsertrow:changed,ondeleterow:changed,oninsertcolumn:changed,ondeletecolumn:changed,onmoverow:changed,
    onmovecolumn:changed,onchangeheader:changed,onundo:changed,onredo:changed,onpaste:changed,onsort:changed});
   $("b-ren").style.display=a.renumber?"":"none";
+  const hasDates=dateCols().length>0;document.querySelectorAll(".dt").forEach(e=>e.style.display=hasDates?"":"none");
+  normalizeDates();
   [50,300,1000,2500].forEach(t=>setTimeout(height,t));}
 function fitWidth(){const c=document.querySelector(".jexcel_content");if(c){c.style.width=(Math.max(window.innerWidth,320)-4)+"px";}height();}
 $("b-undo").onclick=()=>{table&&table.undo();};$("b-redo").onclick=()=>{table&&table.redo();};
@@ -1530,6 +1639,9 @@ $("b-rowb").onclick=()=>{if(!table)return;const s=sel();table.insertRow(1,s?s.y2
 $("b-coll").onclick=()=>{if(!table)return;const s=sel();table.insertColumn(1,s?s.x1:0,true,{title:"New column",type:"text",width:130});};
 $("b-colr").onclick=()=>{if(!table)return;const s=sel();table.insertColumn(1,s?s.x2:table.options.columns.length-1,false,{title:"New column",type:"text",width:130});};
 $("b-ren").onclick=renumber;
+$("dpick").addEventListener("change",e=>{const v=e.target.value;if(!v)return;const p=v.split("-");putDate(fmtDate(new Date(+p[0],+p[1]-1,+p[2])));e.target.value="";});
+$("b-today").onclick=()=>{if(table)putDate(fmtDate(today0()));};
+$("b-clr").onclick=()=>{if(table)putDate("");};
 window.addEventListener("message",e=>{const d=e.data;if(!d||d.type!=="streamlit:render")return;args=d.args;
   if(typeof jspreadsheet==="undefined"){status("Spreadsheet library could not load (no internet?).",true);height();return;}
   if(!table||args.rev!==rev){build(args);rev=args.rev;}else{updateComputed(args);}
@@ -1560,7 +1672,7 @@ def _cellval(v, typ):
         return ""
     if typ == "date":
         dd = to_date(v)
-        return dd.isoformat() if dd else str(v)
+        return dd.strftime("%d-%b-%y") if dd else str(v)
     if typ == "number":
         n = num(v)
         return n if n is not None else str(v)
@@ -1589,7 +1701,8 @@ def _grid_build(spec, computed=None, dropdowns=None):
         elif typ == "number":
             col["type"] = "numeric"
         elif typ == "date":
-            col.update(type="calendar", options={"format": "DD-MMM-YY"})
+            # plain text cell: type any date format, or use the 📅 picker / Today button in the toolbar
+            col.update(type="text", isDate=True)
         else:
             col["type"] = "text"
         col["align"] = "right" if typ == "number" else "center" if typ == "date" or cid in ("slno", "step") else "left"
@@ -1676,6 +1789,7 @@ def excel_grid(spec, computed=None, dropdowns=None, height=460, help_text=None):
     td = TABLE_DEFS[spec["t"]]
     val = _grid_component()(rev=ss[f"grev_{k}"], columns=columns, data=data, computed=comp_rows, height=height,
                             renumber=td["renumber"], status=err or "", status_err=bool(err), key=f"grid_{k}", default=None)
+    _row_form(spec, dropdowns)
     with st.expander("Grid not showing? View the data as a plain table"):
         plain = pd.DataFrame([row[:len(columns)] for row in data], columns=[c["title"] for c in columns]) if data else pd.DataFrame(
             columns=[c["title"] for c in columns])
@@ -1693,6 +1807,80 @@ def excel_grid(spec, computed=None, dropdowns=None, height=460, help_text=None):
         else:
             ss[f"gerr_{k}"] = msg
             st.error(msg)
+
+
+def _row_form(spec, dropdowns=None):
+    """Fallback editor: edit / add / delete one row with plain fields. Works even if the grid does not load."""
+    ss = st.session_state
+    d = D()
+    t, k = spec["t"], spec["key"]
+    td = TABLE_DEFS[t]
+    m = tmeta(d, t)
+    rev = ss.get(f"grev_{k}", 0)
+    with st.expander("📝 Edit one row in a form (dates typed by hand, e.g. 30-11-26)"):
+        recs = spec["get"]()
+        lab = td.get("label_col")
+
+        def row_label(i):
+            if i == -1:
+                return "➕ New row (added at the end)"
+            r = recs[i]
+            return f"Row {i + 1} · {str(r.get(lab) or '')[:70]}"
+        idx = st.selectbox("Row", [-1] + list(range(len(recs))), index=1 if recs else 0, format_func=row_label,
+                           key=f"rf_pick_{k}_{rev}")
+        cur = recs[idx] if idx >= 0 else {}
+        cols = [c for c in m["order"] if c not in m["hidden"]]
+        with st.form(f"rf_{k}_{rev}_{idx}"):
+            vals = {}
+            grid = st.columns(3)
+            for i, cid in enumerate(cols):
+                typ = _ctype(m, t, cid)
+                label = m["labels"][cid] + (" (date)" if typ == "date" else "")
+                v = cur.get(cid)
+                shown = "" if blank(v) else (to_date(v).strftime("%d-%m-%Y") if typ == "date" and to_date(v) else str(v))
+                if dropdowns and cid in dropdowns:
+                    opts = [""] + [o for o in dropdowns[cid] if o != ""]
+                    if shown and shown not in opts:
+                        opts.append(shown)
+                    vals[cid] = grid[i % 3].selectbox(label, opts, index=opts.index(shown) if shown in opts else 0)
+                else:
+                    vals[cid] = grid[i % 3].text_input(label, value=shown,
+                                                       placeholder="DD-MM-YYYY, 30 Nov, today, +7" if typ == "date" else "")
+            c1, c2 = st.columns([1, 3])
+            save = c1.form_submit_button("💾 Save row", type="primary")
+            delete = c2.checkbox("Delete this row instead", disabled=idx < 0)
+        if not save:
+            return
+        if delete and idx >= 0:
+            recs.pop(idx)
+            msg = f"Row {idx + 1} deleted"
+        else:
+            bad = [m["labels"][c] for c, v in vals.items()
+                   if _ctype(m, t, c) == "date" and not blank(v) and to_date(v) is None]
+            bad += [m["labels"][c] for c, v in vals.items()
+                    if _ctype(m, t, c) == "number" and not blank(v) and num(v) is None]
+            if bad:
+                st.error("Not saved. Check: " + ", ".join(bad) + ". Dates like 30-11-2026; numbers without text.")
+                return
+            new = {**cur, **{c: _from_cell(v, _ctype(m, t, c)) for c, v in vals.items()}}
+            if idx >= 0:
+                recs[idx] = new
+                msg = f"Row {idx + 1} saved"
+            else:
+                rn = td.get("renumber")
+                if rn and blank(new.get(rn)):
+                    new[rn] = len(recs) + 1
+                recs.append(new)
+                msg = "Row added"
+        err = _validate(t, recs)
+        if err:
+            st.error(err)
+            return
+        old = spec["get"]()
+        spec["set"](recs)
+        note = spec["after"](old, spec["get"]()) if spec.get("after") else ""
+        commit(f"{td['title'].capitalize()}: {msg}" + (f" · {note}" if note else ""))
+        st.rerun()
 
 
 def _rename_activity(scope_pi):
@@ -3166,7 +3354,7 @@ def page_followups():
     sups = sorted(s for s in f["Supplier"].unique() if s != "(not linked)")
     pick = st.multiselect("Suppliers to follow up (one email per supplier)", sups, default=sups, key="fu_pick")
     esc = st.checkbox("Escalation tone", key="fu_esc")
-    use_ai = ai_cfg() is not None and st.checkbox("Improve wording with AI (OpenAI)", key="fu_ai")
+    use_ai = ai_cfg() is not None and st.checkbox("Improve wording with AI", key="fu_ai")
     if st.button("Create drafts", type="primary", disabled=not pick):
         n = 0
         for sup in pick:
@@ -3263,33 +3451,735 @@ def page_ecn():
 
 
 # ---------------------------------------------------------------------------------------------- AI assistant
-def ai_cfg():
+# Real AI with tools: it reads the tracker data, answers general questions (KPI/KRA, negotiation, Excel…),
+# and makes the changes you ask for (add / update / delete rows, activity dates, projects, email drafts).
+# Configure ONE provider in Streamlit Secrets:
+#   [ai]
+#   provider = "anthropic"          # anthropic | openai | gemini | groq
+#   api_key  = "..."
+#   model    = ""                   # optional, blank = provider default
+# The older [openai] api_key section still works.
+AI_PROVIDERS = {
+    "anthropic": {"url": "https://api.anthropic.com/v1/messages", "model": "claude-sonnet-5-5", "label": "Claude (Anthropic)"},
+    "openai": {"url": "https://api.openai.com/v1/chat/completions", "model": "gpt-4o-mini", "label": "OpenAI"},
+    "gemini": {"url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "model": "gemini-2.5-flash",
+               "label": "Google Gemini"},
+    "groq": {"url": "https://api.groq.com/openai/v1/chat/completions", "model": "llama-3.3-70b-versatile", "label": "Groq"},
+}
+AI_MAX_STEPS = 12
+AI_BULK_LIMIT = 10  # updates touching more rows than this wait for your Apply click
+
+
+def _secret(name):
     try:
-        c = st.secrets.get("openai", None)
-    except Exception:  # noqa: BLE001
+        return st.secrets.get(name, None)
+    except Exception:  # noqa: BLE001  (no secrets file)
         return None
-    return {"key": c["api_key"], "model": c.get("model") or S_().get("ai_model") or "gpt-4o-mini"} if c and c.get("api_key") else None
 
 
-def _ai_call(messages):
+def ai_cfg():
+    c = _secret("ai")
+    if c and c.get("api_key"):
+        prov = str(c.get("provider") or "anthropic").strip().lower()
+        if prov not in AI_PROVIDERS:
+            prov = "openai"  # any other OpenAI-compatible service: set base_url
+        p = AI_PROVIDERS[prov]
+        return {"provider": prov, "key": c["api_key"], "model": c.get("model") or p["model"],
+                "url": c.get("base_url") or p["url"], "label": p["label"]}
+    c = _secret("openai")
+    if c and c.get("api_key"):
+        return {"provider": "openai", "key": c["api_key"], "model": c.get("model") or "gpt-4o-mini",
+                "url": AI_PROVIDERS["openai"]["url"], "label": "OpenAI"}
+    return None
+
+
+def _post_json(url, headers, body):
     import requests
-    cfg = ai_cfg()
-    r = requests.post("https://api.openai.com/v1/chat/completions", timeout=60,
-                      headers={"Authorization": f"Bearer {cfg['key']}"},
-                      json={"model": cfg["model"], "messages": messages, "temperature": 0.2})
+    r = requests.post(url, headers=headers, json=body, timeout=120)
     if r.status_code != 200:
-        raise RuntimeError(f"OpenAI {r.status_code}: {r.text[:200]}")
-    return r.json()["choices"][0]["message"]["content"]
+        raise RuntimeError(f"AI service error {r.status_code}: {r.text[:300]}")
+    return r.json()
+
+
+_JSON_ARGS = ("match", "set", "filters", "settings", "records")
+
+
+def _gemini_params(p):
+    """Gemini rejects free-form objects (no 'properties'); pass those as JSON text instead."""
+    props = {}
+    for k, v in p.get("properties", {}).items():
+        if k in _JSON_ARGS:
+            props[k] = {"type": "string", "description": (v.get("description", "") + " (JSON text, e.g. {\"field\": \"value\"}"
+                                                          + (" or a JSON list of such objects" if k == "records" else "") + ")").strip()}
+        else:
+            props[k] = v
+    return {**p, "properties": props}
+
+
+def _llm(cfg, system, messages, tools=None, max_tokens=4096):
+    """One model call. messages: [{'role','content'}] in the provider's own format. Returns the raw response."""
+    if cfg["provider"] == "anthropic":
+        body = {"model": cfg["model"], "max_tokens": max_tokens, "system": system, "messages": messages}
+        if tools:
+            body["tools"] = [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in tools]
+        return _post_json(cfg["url"], {"x-api-key": cfg["key"], "anthropic-version": "2023-06-01",
+                                       "content-type": "application/json"}, body)
+    body = {"model": cfg["model"], "messages": [{"role": "system", "content": system}] + messages, "temperature": 0.2}
+    if tools:
+        body["tools"] = [{"type": "function", "function": {**t, "parameters": _gemini_params(t["parameters"])}
+                          if cfg["provider"] == "gemini" else t} for t in tools]
+    return _post_json(cfg["url"], {"Authorization": f"Bearer {cfg['key']}", "Content-Type": "application/json"}, body)
+
+
+def _llm_text(system, user):
+    cfg = ai_cfg()
+    j = _llm(cfg, system, [{"role": "user", "content": user}])
+    if cfg["provider"] == "anthropic":
+        return "".join(b.get("text", "") for b in j.get("content", []) if b.get("type") == "text")
+    return j["choices"][0]["message"].get("content") or ""
 
 
 def ai_rewrite(body):
     try:
-        return _ai_call([{"role": "system", "content": "Rewrite this supplier email to be clear, professional and firm. "
-                                                       "Keep every fact, number, PO/RFQ reference and date exactly. Do not add facts."},
-                         {"role": "user", "content": body}])
+        return _llm_text("Rewrite this supplier email to be clear, professional and firm. Keep every fact, number, "
+                         "PO/RFQ reference and date exactly. Do not add facts. Return only the email body.", body)
     except Exception as ex:  # noqa: BLE001
         st.warning(f"AI rewrite failed, template text kept: {ex}")
         return None
+
+
+# ----- tables the assistant can read / change -----
+AI_TABLES = {  # name → (TABLE_DEFS key, kind)
+    "suppliers": ("suppliers", "coll"), "rfq": ("rfq", "coll"), "pos": ("pos", "coll"), "inventory": ("inventory", "coll"),
+    "dv": ("dv", "coll"), "ecn": ("ecn", "coll"), "pbom": ("pbom", "coll"),
+    "mqis_parts": ("mqis", "parts"), "ds6_parts": ("ds6", "parts"), "teknic_parts": ("teknic", "teknic"),
+}
+AI_READ_ONLY = ["projects", "activities", "delayed_activities", "followups", "inventory_risk", "emails", "fan_comparisons"]
+
+
+def _ai_spec(table):
+    t, kind = AI_TABLES[table]
+    if kind == "coll":
+        return spec_coll(t, after=po_after_save if t == "pos" else None)
+    if kind == "parts":
+        return spec_parts(t)
+    return spec_teknic()
+
+
+def _jv(v):
+    if isinstance(v, (date, datetime)):
+        return v.isoformat()[:10]
+    return jsonable(v)
+
+
+def _ai_rows(table):
+    """All rows of a table as plain dicts (with calculated columns)."""
+    d = D()
+    if table in AI_TABLES:
+        t = AI_TABLES[table][0]
+        rows = _ai_spec(table)["get"]()
+        if t == "pos":
+            rows = [{**r, **po_calc(r)} for r in rows]
+        elif t == "pbom":
+            rows = [{**r, **pbom_calc(r)} for r in rows]
+        elif t == "inventory":
+            rows = [{**r, **inv_calc(r)} for r in rows]
+        elif t == "teknic":
+            rows = [{k: v for k, v in r.items() if k not in ("save_stn",)} for r in teknic_calc({"parts": rows, "stations": None})["rows"]]
+        return [{k: _jv(v) for k, v in r.items() if k != "_id"} for r in rows]
+    if table == "projects":
+        return [{"name": p["name"], "status": p["status"] or "Not set", **{k: s[k] for k in ("done", "total", "soon")},
+                 "progress_pct": round(s["pct"] * 100), "delayed": len(s["late"]), "activities": len(p["acts"])}
+                for p in d["projects"] for s in [proj_stats(p)]]
+    if table in ("activities", "delayed_activities"):
+        df = activities_df(d)
+        if df.empty:
+            return []
+        if table == "delayed_activities":
+            df = df[df["Status"] == "Delayed"]
+        return [{k: _jv(v) if not (isinstance(v, float) and pd.isna(v)) else None for k, v in r.items()}
+                for r in df.to_dict("records")]
+    if table == "followups":
+        return [{k: _jv(i.get(k)) for k in ("type", "supplier", "ref", "part", "project", "detail", "days", "email")}
+                for i in followup_items()]
+    if table == "inventory_risk":
+        return [{"part_no": x["inv"].get("part_no"), "part_name": x["inv"].get("part_name"), "risk": x["risk"],
+                 "coverage_days": x["coverage"], "reorder_qty": x["reorder"], "flags": x["flags"],
+                 "weekly_projection": x["proj"]} for x in inventory_projection()]
+    if table == "emails":
+        return [{k: e.get(k) for k in ("type", "ref", "supplier", "to", "cc", "subject", "status", "created", "sent_at")}
+                for e in d["emails"]]
+    if table == "fan_comparisons":
+        return [{"part": f.get("part"), **{k: round(v, 2) for k, v in fan_calc(f).items()}} for f in d["fanExtra"]]
+    raise ValueError(f"Unknown table '{table}'. Tables: {', '.join(list(AI_TABLES) + AI_READ_ONLY)}")
+
+
+def _ai_schema():
+    out = []
+    for name, (t, _) in AI_TABLES.items():
+        m = tmeta(D(), t)
+        cols = [f"{c}:{_ctype(m, t, c)}" + (f"({m['labels'][c]})" if _nk(m["labels"][c]) != _nk(c) else "")
+                for c in m["order"] if c != "_id"]
+        dd = {"pos": f" approval∈{PO_APPROVAL} ack∈{PO_ACK}", "rfq": f" status∈{RFQ_STATUS}", "dv": f" status∈{DV_STATUS}",
+              "ecn": f" status∈{ECN_STATUS}", "suppliers": f" status∈{SUPPLIER_STATUS}"}.get(t, "")
+        out.append(f"- {name} [{len(_ai_spec(name)['get']())} rows]: " + ", ".join(cols) + dd)
+    out.append(f"- Read-only views: {', '.join(AI_READ_ONLY)}. Project activities are changed with update_activity / "
+               f"add_activity; projects with add_project / update_project (status ∈ {STATUSES}).")
+    return "\n".join(out)
+
+
+def _field_id(t, name):
+    m = tmeta(D(), t)
+    if name in m["order"]:
+        return name
+    k = _nk(name)
+    return next((c for c in m["order"] if _nk(c) == k or _nk(m["labels"][c]) == k), None)
+
+
+def _coerce(t, fields):
+    m = tmeta(D(), t)
+    out, errs = {}, []
+    for name, v in (fields or {}).items():
+        cid = _field_id(t, name)
+        if not cid or cid == "_id":
+            errs.append(f"unknown field '{name}'")
+            continue
+        typ = _ctype(m, t, cid)
+        val = _from_cell(v, typ)
+        if not blank(v) and val is None:
+            errs.append(f"'{name}' = '{v}' is not a valid {typ}")
+        out[cid] = val
+    if errs:
+        raise ValueError("; ".join(errs) + f". Valid fields: {', '.join(c for c in m['order'] if c != '_id')}")
+    return out
+
+
+def _same(a, b, typ):
+    if blank(a) and blank(b):
+        return True
+    if typ == "date":
+        return to_date(a) is not None and to_date(a) == to_date(b)
+    if typ == "number":
+        return num(a) is not None and num(a) == num(b)
+    return str(a).strip().lower() == str(b).strip().lower()
+
+
+def _match(t, recs, match):
+    if not match:
+        raise ValueError("Give at least one field to identify the row(s) in 'match'.")
+    m = tmeta(D(), t)
+    mm = {}
+    for name, v in match.items():
+        cid = _field_id(t, name)
+        if not cid:
+            raise ValueError(f"unknown field '{name}' in match")
+        mm[cid] = v
+    return [i for i, r in enumerate(recs) if all(_same(r.get(c), v, _ctype(m, t, c)) for c, v in mm.items())]
+
+
+def _save_table(table, recs, old):
+    t = AI_TABLES[table][0]
+    err = _validate(t, recs)
+    if err:
+        raise ValueError(err)
+    spec = _ai_spec(table)
+    spec["set"](recs)
+    if spec.get("after"):
+        spec["after"](old, spec["get"]())
+
+
+def _find_project(name):
+    ps = D()["projects"]
+    k = str(name or "").strip().lower()
+    exact = [i for i, p in enumerate(ps) if p["name"].strip().lower() == k]
+    hits = exact or [i for i, p in enumerate(ps) if k and k in p["name"].lower()]
+    if len(hits) != 1:
+        raise ValueError(f"Project '{name}' " + ("not found" if not hits else "is ambiguous") +
+                         f". Projects: {', '.join(p['name'] for p in ps)}")
+    return hits[0]
+
+
+def _iso_or_err(v, what):
+    if blank(v):
+        return None
+    d = to_date(v)
+    if not d:
+        raise ValueError(f"{what} '{v}' is not a date. Use YYYY-MM-DD.")
+    return d.isoformat()
+
+
+# ----- tool implementations: each returns (result_for_model, change_note_or_None, needs_confirmation) -----
+def _t_get_overview(a):
+    return {"today": today().isoformat(), "settings": {k: S_().get(k) for k in ("company", "team", "sender_name")},
+            **ai_context(), "row_counts": {t: len(_ai_rows(t)) for t in list(AI_TABLES) + ["projects", "activities"]}}, None, False
+
+
+def _t_list_records(a):
+    table = a.get("table")
+    rows = _ai_rows(table)
+    q = str(a.get("search") or "").strip().lower()
+    if q:
+        rows = [r for r in rows if q in json.dumps(r, default=str).lower()]
+    for f, v in (a.get("filters") or {}).items():
+        rows = [r for r in rows if str(v).strip().lower() in str(r.get(f, "")).lower()]
+    total = len(rows)
+    lim = max(1, min(int(a.get("limit") or 50), 300))
+    return {"table": table, "matching_rows": total, "rows": rows[:lim],
+            "note": f"showing first {lim}" if total > lim else "all matching rows shown"}, None, False
+
+
+def _t_add_record(a):
+    table = a.get("table")
+    if table not in AI_TABLES:
+        raise ValueError(f"Can add only to: {', '.join(AI_TABLES)}")
+    t = AI_TABLES[table][0]
+    spec = _ai_spec(table)
+    old = spec["get"]()
+    recs = spec["get"]()
+    new = []
+    for fields in a.get("records") or ([a["fields"]] if a.get("fields") else []):
+        r = _coerce(t, fields)
+        rn = TABLE_DEFS[t].get("renumber")
+        if rn and blank(r.get(rn)):
+            r[rn] = len(recs) + 1
+        recs.append(r)
+        new.append(r)
+    if not new:
+        raise ValueError("No records given.")
+    _save_table(table, recs, old)
+    lab = TABLE_DEFS[t].get("label_col")
+    names = ", ".join(str(r.get(lab) or r.get("part_no") or r.get("po_no") or "") for r in new)
+    return {"added": len(new), "table": table}, f"Added {len(new)} row(s) to {table}: {names}", False
+
+
+def _t_update_records(a):
+    table = a.get("table")
+    if table not in AI_TABLES:
+        raise ValueError(f"Can update only: {', '.join(AI_TABLES)}. For activities use update_activity.")
+    t = AI_TABLES[table][0]
+    spec = _ai_spec(table)
+    old = spec["get"]()
+    recs = spec["get"]()
+    idx = _match(t, recs, a.get("match"))
+    if not idx:
+        return {"updated": 0, "error": "No row matches. Use list_records to find the exact values."}, None, False
+    changes = _coerce(t, a.get("set"))
+    lab = TABLE_DEFS[t].get("label_col")
+    notes = []
+    for i in idx:
+        before = {c: recs[i].get(c) for c in changes}
+        recs[i].update(changes)
+        notes.append(f"{recs[i].get(lab) or 'row ' + str(i + 1)}: " +
+                     ", ".join(f"{c} {_jv(before[c]) if not blank(before[c]) else '(blank)'} → {_jv(v) if not blank(v) else '(blank)'}"
+                               for c, v in changes.items()))
+    _save_table(table, recs, old)
+    return ({"updated": len(idx), "details": notes[:30]}, f"Updated {len(idx)} row(s) in {table}: " + "; ".join(notes[:8]),
+            len(idx) > AI_BULK_LIMIT)
+
+
+def _t_delete_records(a):
+    table = a.get("table")
+    if table not in AI_TABLES:
+        raise ValueError(f"Can delete only from: {', '.join(AI_TABLES)}")
+    t = AI_TABLES[table][0]
+    spec = _ai_spec(table)
+    old = spec["get"]()
+    recs = spec["get"]()
+    idx = set(_match(t, recs, a.get("match")))
+    if not idx:
+        return {"deleted": 0, "error": "No row matches."}, None, False
+    lab = TABLE_DEFS[t].get("label_col")
+    gone = [str(recs[i].get(lab) or recs[i].get("part_no") or f"row {i + 1}") for i in sorted(idx)]
+    recs = [r for i, r in enumerate(recs) if i not in idx]
+    if TABLE_DEFS[t].get("renumber"):
+        _renumber(t, recs)
+    _save_table(table, recs, old)
+    return {"deleted": len(idx)}, f"Deleted {len(idx)} row(s) from {table}: {', '.join(gone[:10])}", True
+
+
+def _t_update_activity(a):
+    pi = _find_project(a.get("project"))
+    p = D()["projects"][pi]
+    key = str(a.get("activity") or "").strip().lower()
+    acts = p["acts"]
+    if key.isdigit():
+        hits = [i for i, x in enumerate(acts) if num(x[0]) == float(key)]
+    else:
+        exact = [i for i, x in enumerate(acts) if str(x[1] or "").strip().lower() == key]
+        hits = exact or [i for i, x in enumerate(acts) if key and key in str(x[1] or "").lower()]
+    if len(hits) != 1:
+        return {"error": f"Activity '{a.get('activity')}' " + ("not found" if not hits else "matches several") +
+                         f" in {p['name']}. Steps: " + "; ".join(f"{x[0]}. {x[1]}" for x in acts)}, None, False
+    x = acts[hits[0]]
+    notes = []
+    for key_, pos, label in (("plan_date", 2, "plan"), ("actual_date", 3, "actual")):
+        if key_ in a:
+            new = _iso_or_err(a[key_], label + " date")
+            notes.append(f"{label} {fmt_d(x[pos]) or '(blank)'} → {fmt_d(new) or '(blank)'}")
+            x[pos] = new
+    if "remarks" in a:
+        notes.append("remarks updated")
+        x[4] = a["remarks"] or None
+    if a.get("new_name"):
+        notes.append(f"renamed to '{a['new_name']}'")
+        x[1] = a["new_name"]
+    if not notes:
+        return {"error": "Nothing to change. Give plan_date, actual_date, remarks or new_name."}, None, False
+    return ({"updated": f"{p['name']} · step {x[0]} {x[1]}", "status_now": activity_status(x)},
+            f"{p['name']} · {x[1]}: " + ", ".join(notes), False)
+
+
+def _t_add_activity(a):
+    pi = _find_project(a.get("project"))
+    p = D()["projects"][pi]
+    row = [None, a.get("activity"), _iso_or_err(a.get("plan_date"), "plan date"), _iso_or_err(a.get("actual_date"), "actual date"),
+           a.get("remarks")]
+    after = num(a.get("after_step"))
+    pos = next((i + 1 for i, x in enumerate(p["acts"]) if num(x[0]) == after), len(p["acts"])) if after is not None else len(p["acts"])
+    p["acts"].insert(pos, row)
+    for i, x in enumerate(p["acts"]):
+        x[0] = i + 1
+    return {"added": row[1], "step": row[0]}, f"{p['name']}: activity '{row[1]}' added as step {row[0]}", False
+
+
+def _t_add_project(a):
+    d = D()
+    name = str(a.get("name") or "").strip()
+    if not name or any(p["name"].lower() == name.lower() for p in d["projects"]):
+        raise ValueError("Give a new, unique project name.")
+    use_std = a.get("use_standard_activities", True)
+    acts = [[i + 1, n, None, None, None] for i, n in enumerate(std_acts(d))] if use_std else [[1, "Alternate change (trigger / start)", None, None, None]]
+    acts[0][2] = _iso_or_err(a.get("start_date"), "start date")
+    acts[0][4] = a.get("remarks")
+    st_ = a.get("status") if a.get("status") in STATUSES else "Ongoing"
+    d["projects"].append({"name": name, "status": st_, "acts": acts})
+    return {"added": name, "activities": len(acts)}, f"Project '{name}' added ({st_}, {len(acts)} activities)", False
+
+
+def _t_update_project(a):
+    pi = _find_project(a.get("name"))
+    p = D()["projects"][pi]
+    notes = []
+    if a.get("status"):
+        if a["status"] not in STATUSES:
+            raise ValueError(f"Status must be one of {STATUSES}")
+        notes.append(f"status {p['status'] or '(blank)'} → {a['status']}")
+        p["status"] = a["status"]
+    if a.get("new_name"):
+        notes.append(f"renamed to '{a['new_name']}'")
+        p["name"] = a["new_name"].strip()
+    if a.get("delete"):
+        D()["projects"].pop(pi)
+        return {"deleted": p["name"]}, f"Project '{p['name']}' deleted with all activities", True
+    return {"updated": p["name"]}, f"Project {p['name']}: " + ", ".join(notes), False
+
+
+def _t_create_email_draft(a):
+    sup = a.get("supplier")
+    srec = supplier_rec(sup) if sup else None
+    to = a.get("to") or (srec or {}).get("email") or ""
+    cc = a.get("cc") or ", ".join(x for x in [(srec or {}).get("cc"), S_().get("default_cc")] if not blank(x))
+    body = a.get("body") or ""
+    if a.get("add_signature", True) and "regards" not in body.lower():
+        body = body.rstrip() + "\n\n" + _sig_block()
+    make_draft(a.get("kind") or "AI draft", a.get("ref") or "", sup, to, cc, a.get("subject") or "(no subject)", body,
+               source="AI assistant")
+    warn = "" if split_emails(to) else " (no recipient email: add it in the Email Approval Centre)"
+    return {"draft_created": True, "to": to, "cc": cc}, f"Email draft '{a.get('subject')}' for {sup or to}{warn}", False
+
+
+def _t_create_followup_drafts(a):
+    items = followup_items()
+    sups = a.get("suppliers") or sorted({i["supplier"] for i in items if i.get("supplier")})
+    made = []
+    for sup in sups:
+        its = [i for i in items if _nk(i.get("supplier")) == _nk(sup)]
+        if its:
+            to, cc, subject, body = followup_email(its[0]["supplier"], its, escalate=bool(a.get("escalate")))
+            make_draft("Escalation" if a.get("escalate") else "Follow-up", ", ".join(sorted({i["ref"] for i in its}))[:120],
+                       its[0]["supplier"], to, cc, subject, body, source="AI assistant")
+            made.append(f"{its[0]['supplier']} ({len(its)} item(s))")
+    if not made:
+        return {"drafts": 0, "note": "No pending supplier items for these suppliers."}, None, False
+    return {"drafts": len(made), "for": made}, f"{len(made)} follow-up draft(s): {', '.join(made)}", False
+
+
+def _t_update_settings(a):
+    allowed = {"company", "team", "sender_name", "sender_email", "default_cc", "signature", "ack_days", "horizon_weeks"}
+    ch = {k: v for k, v in (a.get("settings") or {}).items() if k in allowed}
+    if not ch:
+        raise ValueError(f"Settings you can change: {', '.join(sorted(allowed))}")
+    S_().update(ch)
+    return {"updated": ch}, "Settings: " + ", ".join(f"{k} = {v}" for k, v in ch.items()), False
+
+
+_TBL = {"type": "string", "enum": list(AI_TABLES)}
+AI_TOOLS = [
+    {"name": "get_overview", "description": "Snapshot of the tracker: KPIs, overdue/ack/ETA-pending POs, follow-ups, inventory risk, "
+     "delayed NPD activities, project progress, row counts. Call first for broad questions.",
+     "parameters": {"type": "object", "properties": {}}},
+    {"name": "list_records", "description": "Read rows of a table, optionally filtered. Tables: " + ", ".join(list(AI_TABLES) + AI_READ_ONLY)
+     + ". 'activities' = every project stage-gate activity with Status (Done/Delayed/Due in 7 days/Open/Not planned).",
+     "parameters": {"type": "object", "properties": {
+         "table": {"type": "string", "enum": list(AI_TABLES) + AI_READ_ONLY},
+         "search": {"type": "string", "description": "free text searched in all fields"},
+         "filters": {"type": "object", "description": "field → text the field must contain, e.g. {\"supplier\": \"iota\"}"},
+         "limit": {"type": "integer", "description": "max rows, default 50"}}, "required": ["table"]}},
+    {"name": "add_record", "description": "Add one or more rows to a table. Use field ids from the schema. Dates as YYYY-MM-DD.",
+     "parameters": {"type": "object", "properties": {"table": _TBL,
+                    "records": {"type": "array", "items": {"type": "object"}, "description": "list of {field: value}"}},
+                    "required": ["table", "records"]}},
+    {"name": "update_records", "description": "Change fields of the rows that match ALL fields in 'match' (exact, case-insensitive). "
+     "Setting a PO's approval to Approved automatically creates a PO email draft.",
+     "parameters": {"type": "object", "properties": {"table": _TBL, "match": {"type": "object"}, "set": {"type": "object"}},
+                    "required": ["table", "match", "set"]}},
+    {"name": "delete_records", "description": "Delete the rows that match ALL fields in 'match'. Always held for the user's confirmation.",
+     "parameters": {"type": "object", "properties": {"table": _TBL, "match": {"type": "object"}}, "required": ["table", "match"]}},
+    {"name": "update_activity", "description": "Set plan date, actual date, remarks or name of one stage-gate activity in an NPD project. "
+     "activity = step number or (part of) the activity name. Only the fields you pass are changed.",
+     "parameters": {"type": "object", "properties": {"project": {"type": "string"}, "activity": {"type": "string"},
+                    "plan_date": {"type": "string", "description": "YYYY-MM-DD, empty string clears"},
+                    "actual_date": {"type": "string", "description": "YYYY-MM-DD, empty string clears"},
+                    "remarks": {"type": "string"}, "new_name": {"type": "string"}}, "required": ["project", "activity"]}},
+    {"name": "add_activity", "description": "Insert an activity into a project (after_step, or at the end). Steps are renumbered.",
+     "parameters": {"type": "object", "properties": {"project": {"type": "string"}, "activity": {"type": "string"},
+                    "plan_date": {"type": "string"}, "actual_date": {"type": "string"}, "remarks": {"type": "string"},
+                    "after_step": {"type": "integer"}}, "required": ["project", "activity"]}},
+    {"name": "add_project", "description": "Create an NPD alternate-development project, by default with the standard stage-gate list.",
+     "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "status": {"type": "string", "enum": STATUSES},
+                    "start_date": {"type": "string"}, "remarks": {"type": "string"},
+                    "use_standard_activities": {"type": "boolean"}}, "required": ["name"]}},
+    {"name": "update_project", "description": "Change a project's status or name, or delete it (delete is held for confirmation).",
+     "parameters": {"type": "object", "properties": {"name": {"type": "string"}, "status": {"type": "string", "enum": STATUSES},
+                    "new_name": {"type": "string"}, "delete": {"type": "boolean"}}, "required": ["name"]}},
+    {"name": "create_email_draft", "description": "Write an email draft into the Email Approval Centre. It is NEVER sent automatically. "
+     "If supplier is given, its email/CC come from Supplier Management.",
+     "parameters": {"type": "object", "properties": {"supplier": {"type": "string"}, "to": {"type": "string"}, "cc": {"type": "string"},
+                    "subject": {"type": "string"}, "body": {"type": "string"}, "ref": {"type": "string"},
+                    "kind": {"type": "string", "description": "e.g. Follow-up, Escalation, RFQ, General"},
+                    "add_signature": {"type": "boolean"}}, "required": ["subject", "body"]}},
+    {"name": "create_followup_drafts", "description": "Create standard follow-up (or escalation) drafts from the pending supplier items, "
+     "one per supplier. suppliers empty = all suppliers with pending items.",
+     "parameters": {"type": "object", "properties": {"suppliers": {"type": "array", "items": {"type": "string"}},
+                    "escalate": {"type": "boolean"}}}},
+    {"name": "update_settings", "description": "Change app settings used in emails and rules.",
+     "parameters": {"type": "object", "properties": {"settings": {"type": "object"}}, "required": ["settings"]}},
+]
+AI_IMPL = {"get_overview": _t_get_overview, "list_records": _t_list_records, "add_record": _t_add_record,
+           "update_records": _t_update_records, "delete_records": _t_delete_records, "update_activity": _t_update_activity,
+           "add_activity": _t_add_activity, "add_project": _t_add_project, "update_project": _t_update_project,
+           "create_email_draft": _t_create_email_draft, "create_followup_drafts": _t_create_followup_drafts,
+           "update_settings": _t_update_settings}
+
+
+def _ai_system():
+    s = S_()
+    return f"""You are the AI assistant built into "{APP_TITLE}", the NPD, sourcing and procurement tracker of {s.get('company') or 'Sun Mobility'} \
+(CPMO, E&E BOP alternate development, battery-swap business in India). Today is {today():%A %d %B %Y}.
+
+What you do:
+1. Answer ANY question the user asks, including general ones (KPI vs KRA, procurement concepts, negotiation, supplier \
+development, PPAP, Incoterms, customs duty, Excel formulas, email wording, planning). Use your own knowledge for these and \
+make it practical for a procurement / NPD team. Do not refuse a question because it is not about the data.
+2. For anything about the tracker's data (projects, activities, suppliers, RFQs, POs, inventory, parts, DV, ECN, PBOM, \
+emails), ALWAYS call tools first. Never invent records, numbers, dates or names. If the data does not have it, say so.
+3. When the user asks to add, change or delete something, DO IT with the write tools, then report exactly what changed \
+(record, field, old → new). If several records could match and the user did not say "all", ask which one. If a required \
+value is missing, ask for it once, briefly.
+4. Emails are never sent by you: create_email_draft / create_followup_drafts put drafts in the Email Approval Centre for \
+the user to approve.
+
+Rules: dates in tool calls as YYYY-MM-DD; the user writes dates day-first (30-11-26 = 30 Nov 2026). Money in ₹ with \
+Indian grouping. Answer in compressed, direct style: short headings and bullets, most useful information first, no \
+warm-up phrases. Use markdown tables for lists of records.
+
+Tables (field:type):
+{_ai_schema()}"""
+
+
+def _run_tool(name, args, log):
+    fn = AI_IMPL.get(name)
+    if not fn:
+        return json.dumps({"error": f"unknown tool {name}"})
+    args = dict(args or {})
+    for k in _JSON_ARGS:
+        if isinstance(args.get(k), str):
+            try:
+                args[k] = json.loads(args[k]) if args[k].strip() else {}
+            except json.JSONDecodeError:
+                return json.dumps({"error": f"'{k}' must be a JSON object"})
+    try:
+        res, note, confirm = fn(args)
+        if note:
+            log["changes"].append(note)
+            log["confirm"] = log["confirm"] or confirm
+        log["steps"].append(f"{name}: " + (note or json.dumps(args, default=str)[:160]))
+        out = json.dumps(res, default=str, ensure_ascii=False)
+    except Exception as ex:  # noqa: BLE001
+        log["steps"].append(f"{name}: ERROR {ex}")
+        out = json.dumps({"error": str(ex)})
+    return out[:30000] + ('…(truncated, narrow the query)"' if len(out) > 30000 else "")
+
+
+def _agent(cfg, history, question, log):
+    system = _ai_system()
+    if cfg["provider"] == "anthropic":
+        msgs = [{"role": h["role"], "content": h["content"]} for h in history] + [{"role": "user", "content": question}]
+        for _ in range(AI_MAX_STEPS):
+            j = _llm(cfg, system, msgs, AI_TOOLS)
+            content = j.get("content", [])
+            msgs.append({"role": "assistant", "content": content})
+            uses = [b for b in content if b.get("type") == "tool_use"]
+            if not uses:
+                return "".join(b.get("text", "") for b in content if b.get("type") == "text")
+            msgs.append({"role": "user", "content": [{"type": "tool_result", "tool_use_id": u["id"],
+                                                      "content": _run_tool(u["name"], u.get("input"), log)} for u in uses]})
+        return "I stopped after too many steps. Please narrow the request."
+    msgs = [{"role": h["role"], "content": h["content"]} for h in history] + [{"role": "user", "content": question}]
+    for _ in range(AI_MAX_STEPS):
+        j = _llm(cfg, system, msgs, AI_TOOLS)
+        m = j["choices"][0]["message"]
+        calls = m.get("tool_calls") or []
+        if not calls:
+            return m.get("content") or ""
+        msgs.append({"role": "assistant", "content": m.get("content"), "tool_calls": calls})
+        for c in calls:
+            try:
+                args = json.loads(c["function"].get("arguments") or "{}")
+            except json.JSONDecodeError:
+                args = {}
+            msgs.append({"role": "tool", "tool_call_id": c["id"], "content": _run_tool(c["function"]["name"], args, log)})
+    return "I stopped after too many steps. Please narrow the request."
+
+
+def _fingerprint(d):
+    return hashlib.md5(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def ai_turn(question):
+    """Run one question. All tool work happens on a working copy; the copy is saved only if something changed."""
+    ss = st.session_state
+    cfg = ai_cfg()
+    hist = []
+    for h in ss.setdefault("ai_chat", [])[-16:]:  # text-only history, alternating user / assistant, starting with user
+        if not h.get("content"):
+            continue
+        if hist and hist[-1]["role"] == h["role"]:
+            hist[-1]["content"] += "\n\n" + h["content"]
+        elif hist or h["role"] == "user":
+            hist.append({"role": h["role"], "content": h["content"]})
+    if hist and hist[-1]["role"] == "user":
+        hist.append({"role": "assistant", "content": "(no answer)"})
+    real = ss.data
+    work = copy.deepcopy(real)
+    log = {"steps": [], "changes": [], "confirm": False}
+    ss.data = work
+    try:
+        answer = _agent(cfg, hist, question, log)
+    except Exception as ex:  # noqa: BLE001
+        answer = f"⚠️ The AI service failed: {ex}"
+        log["changes"] = []
+    finally:
+        ss.data = real
+    ss.ai_chat.append({"role": "user", "content": question})
+    ss.ai_chat.append({"role": "assistant", "content": answer or "(no answer)", "steps": log["steps"]})
+    if log["changes"]:
+        if log["confirm"] or ss.get("ai_confirm_all"):
+            ss.ai_pending = {"data": work, "changes": log["changes"], "base": _fingerprint(real)}
+        else:
+            _ai_apply(work, log["changes"])
+
+
+def _ai_apply(work, changes):
+    ss = st.session_state
+    ss.ai_undo = {"data": ss.data, "changes": changes}
+    ss.data = work
+    ss.pop("ai_pending", None)
+    commit("AI: " + "; ".join(changes)[:300])
+
+
+def page_ai():
+    ss = st.session_state
+    header("AI Assistant", "Ask anything, or tell it what to change. It reads and updates the tracker data. "
+                           "Emails are only drafted, never sent.")
+    cfg = ai_cfg()
+    if not cfg:
+        st.warning("**AI is not connected**, so only the six fixed questions below work. To make it answer anything and "
+                   "carry out instructions, add an API key in Streamlit → app → ⋮ → Settings → Secrets:\n\n"
+                   "```toml\n[ai]\nprovider = \"anthropic\"   # or openai / gemini / groq\napi_key  = \"PASTE_KEY\"\n```\n"
+                   "See README → *AI Assistant setup*.", icon="🔌")
+    else:
+        st.caption(f"🟢 Connected: {cfg['label']} · model {cfg['model']}")
+    c1, c2, c3 = st.columns([2, 2, 1])
+    c1.toggle("Ask me before saving any change", key="ai_confirm_all",
+              help="Off: adds and edits are saved at once (you can undo). Deletes and changes to more than "
+                   f"{AI_BULK_LIMIT} rows always wait for your Apply click.")
+    if ss.get("ai_undo") and c2.button("↶ Undo last AI change"):
+        u = ss.pop("ai_undo")
+        ss.data = u["data"]
+        commit("Undo AI change: " + "; ".join(u["changes"])[:200])
+        st.rerun()
+    if ss.get("ai_chat") and c3.button("🧹 New chat"):
+        ss.ai_chat = []
+        ss.pop("ai_pending", None)
+        st.rerun()
+
+    # quick questions
+    with st.expander("Quick questions", expanded=not ss.get("ai_chat")):
+        cols = st.columns(3)
+        for i, (q, t) in enumerate(QUICK_Q.items()):
+            if cols[i % 3].button(q, key=f"q_{t}", width="stretch"):
+                ss.ai_ask = q
+                ss.ai_quick = t
+
+    for msg in ss.get("ai_chat", []):
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+            if msg.get("table") is not None and len(msg["table"]):
+                st.dataframe(msg["table"], hide_index=True, width="stretch")
+            if msg.get("steps"):
+                with st.expander(f"What I did ({len(msg['steps'])} step(s))"):
+                    st.markdown("\n".join(f"- {s}" for s in msg["steps"]))
+
+    pend = ss.get("ai_pending")
+    if pend:
+        st.warning("**Waiting for your OK — not saved yet:**\n\n" + "\n".join(f"- {c}" for c in pend["changes"]), icon="✋")
+        b1, b2 = st.columns([1, 5])
+        if b1.button("✅ Apply", type="primary"):
+            if _fingerprint(ss.data) != pend["base"]:
+                st.error("The data changed since this was prepared. Ask again.")
+                ss.pop("ai_pending", None)
+            else:
+                _ai_apply(pend["data"], pend["changes"])
+                ss.ai_chat.append({"role": "assistant", "content": "✅ Applied and saved."})
+                st.rerun()
+        if b2.button("✖ Discard"):
+            ss.pop("ai_pending", None)
+            ss.ai_chat.append({"role": "assistant", "content": "Discarded. Nothing was changed."})
+            st.rerun()
+
+    typed = st.chat_input("Ask anything, e.g. 'What is KPI vs KRA for a buyer?', 'Set actual date of Sample Receipt in DLS to "
+                          "today', 'Add supplier Iota Tech, email a@b.com', 'Which POs are overdue?'")
+    q = typed or ss.pop("ai_ask", None)
+    quick = ss.pop("ai_quick", None) if not typed else None
+    if not q:
+        return
+    if cfg and not quick:
+        with st.spinner("Thinking…"):
+            ai_turn(q)
+        st.rerun()
+    # no AI (or a quick button): built-in answers from the data
+    topic = quick or _route(q)
+    ss.setdefault("ai_chat", []).append({"role": "user", "content": q})
+    if topic:
+        title, df = _answer(topic)
+        ss.ai_chat.append({"role": "assistant", "content": f"**{title}**" + ("" if df is not None and len(df) else
+                                                                                  "\n\nNothing found in the current data."),
+                           "table": df})
+    else:
+        ss.ai_chat.append({"role": "assistant", "content": "This needs the AI connection (see the setup note above). "
+                                                         "Without it I can only answer the six quick questions."})
+    st.rerun()
 
 
 def ai_context():
@@ -3367,63 +4257,6 @@ def _route(q):
         if re.search(pat, ql):
             return t
     return None
-
-
-def page_ai():
-    header("AI Assistant", "Answers come from the data in this app. Nothing is invented.")
-    cfg = ai_cfg()
-    st.caption("🟢 OpenAI connected: free-text questions are answered from your data." if cfg else
-               "⚪ OpenAI not connected: built-in answers from your data. Add [openai] api_key in Streamlit Secrets to enable free-text AI.")
-    cols = st.columns(3)
-    for i, (q, t) in enumerate(QUICK_Q.items()):
-        if cols[i % 3].button(q, key=f"q_{t}", width="stretch"):
-            st.session_state.ai_q = q
-            st.session_state.ai_topic = t
-    q = st.text_input("Ask a question", value=st.session_state.get("ai_q", ""), key="ai_free")
-    if st.button("Ask", type="primary") and q:
-        st.session_state.ai_q = q
-        st.session_state.ai_topic = None
-    q = st.session_state.get("ai_q")
-    if q:
-        topic = st.session_state.get("ai_topic") or _route(q)
-        st.markdown(f"**Q:** {q}")
-        if cfg and not st.session_state.get("ai_topic"):
-            try:
-                ans = _ai_call([{"role": "system", "content": "You are a procurement analyst for Sun Mobility. Answer ONLY from the JSON "
-                                                              "data provided. If the data does not contain the answer, say so. Use "
-                                                              "concise bullets and include PO/part/supplier references."},
-                                {"role": "user", "content": f"DATA:\n{json.dumps(ai_context(), default=str)[:60000]}\n\nQUESTION: {q}"}])
-                st.markdown(ans)
-                st.caption("AI answer based on the app data sent with the question.")
-            except Exception as ex:  # noqa: BLE001
-                st.error(f"AI call failed: {ex}")
-        if topic:
-            title, df = _answer(topic)
-            st.markdown(f"**{title}**")
-            if df is not None and len(df):
-                st.dataframe(df, hide_index=True, width="stretch")
-            elif topic != "summary":
-                st.success("Nothing found in the current data.")
-        elif not cfg:
-            st.info("I can answer: ETA pending, overdue POs, critical stock, delayed NPD projects, pending acknowledgements, "
-                    "summary, or generate an escalation email (below).")
-    st.markdown('<div class="section">Generate an escalation email</div>', unsafe_allow_html=True)
-    fu = followup_items()
-    sups = sorted({i["supplier"] for i in fu if i.get("supplier")})
-    if not sups:
-        st.caption("No supplier has pending items to escalate.")
-        return
-    sup = st.selectbox("Supplier", sups, key="esc_sup")
-    its = [i for i in fu if i.get("supplier") == sup]
-    st.caption(f"{len(its)} pending item(s): " + ", ".join(sorted({i['type'] for i in its})))
-    if st.button("Create escalation draft"):
-        to, cc, subject, body = followup_email(sup, its, escalate=True)
-        if cfg:
-            body = ai_rewrite(body) or body
-        make_draft("Escalation", ", ".join(sorted({i["ref"] for i in its}))[:120], sup, to, cc, subject, body, source="AI assistant")
-        commit(f"Escalation draft created for {sup}")
-        st.session_state.flash_info = "Escalation draft created in the Email Approval Centre. Nothing has been sent."
-        st.rerun()
 
 
 # ---------------------------------------------------------------------------------------------- reports
@@ -3610,21 +4443,21 @@ def page_settings():
         sig = c2.text_input("Extra signature line (phone etc.)", s.get("signature"))
         ack = c1.number_input("Follow up PO acknowledgement after (days)", 0, 60, int(num(s.get("ack_days")) or 2))
         hz = c2.number_input("Inventory projection horizon (weeks)", 4, 26, int(num(s.get("horizon_weeks")) or 12))
-        model = c1.text_input("OpenAI model", s.get("ai_model") or "gpt-4o-mini")
         if st.form_submit_button("Save settings", type="primary"):
             problems = bad_emails(semail) + bad_emails(dcc)
             if problems:
                 st.error("Invalid email: " + ", ".join(problems))
             else:
                 s.update(company=company, team=team, sender_name=sname, sender_email=semail, default_cc=dcc, signature=sig,
-                         ack_days=int(ack), horizon_weeks=int(hz), ai_model=model)
+                         ack_days=int(ack), horizon_weeks=int(hz))
                 commit("Settings saved")
                 st.rerun()
     st.markdown('<div class="section">Integrations</div>', unsafe_allow_html=True)
     rows = [("Permanent saving (GitHub)", "🟢 On" if gh_cfg() else "⚪ Off", "Secrets → [github]"),
             ("Email sending (SMTP)", "🟢 On" if smtp_cfg() else "⚪ Off — drafts open in Outlook (.eml)",
              "Secrets → [smtp] host, port, username, password, from_addr"),
-            ("AI (OpenAI)", "🟢 On" if ai_cfg() else "⚪ Off — built-in answers", "Secrets → [openai] api_key")]
+            ("AI Assistant", f"🟢 On — {ai_cfg()['label']} ({ai_cfg()['model']})" if ai_cfg() else "⚪ Off — fixed answers only",
+             "Secrets → [ai] provider, api_key (README: AI Assistant setup)")]
     st.dataframe(pd.DataFrame(rows, columns=["Integration", "Status", "How to enable"]), hide_index=True, width="stretch")
     st.caption("Passwords and API keys are read only from Streamlit Secrets. They are never stored in the data file.")
 

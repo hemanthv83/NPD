@@ -49,6 +49,51 @@ Status rules are the same as before:
 - **Done**: the activity has an actual date.
 - Trigger rows and rows with neither a plan nor an actual date are left out of the progress count.
 
+## Entering dates
+
+Every date column in every grid (activities, POs, RFQs, DV/DVVP, ECN, inventory) is a plain text cell. Type the date:
+
+| You type | Saved as |
+|---|---|
+| `30-11-26`, `30/11/2026`, `30.11.26`, `30112026` | 30-Nov-26 (day first) |
+| `30 Nov`, `30-Nov-26`, `Nov 30 2026`, `1st Dec` | as written (no year = this year) |
+| `today`, `yesterday`, `tomorrow`, `+7`, `-2w` | relative to today |
+
+You can also select a date cell and use the **📅 box** or the **Today** / **Clear date** buttons in the grid toolbar.
+A date the app cannot read turns red and is **not saved** until you correct it.
+If the grid itself does not load, open **📝 Edit one row in a form** under the grid.
+
+## AI Assistant setup
+
+Without a key, the AI Assistant only answers six fixed questions. With a key it answers any question
+(e.g. "KPI vs KRA for a buyer") and carries out instructions on the tracker data: add or change suppliers, POs, RFQs,
+parts, inventory, DV, ECN, PBOM rows; set activity plan/actual dates; add projects; create email drafts.
+
+- Adds and edits are saved at once. **↶ Undo last AI change** reverses the last one.
+- Deletes, and edits touching more than 10 rows, wait for your **Apply** click.
+- Turn on **Ask me before saving any change** to approve everything first.
+- Emails are only drafted, never sent.
+
+Add one provider in Streamlit → your app → **⋮ → Settings → Secrets**:
+
+```toml
+[ai]
+provider = "anthropic"   # anthropic | openai | gemini | groq
+api_key  = "PASTE_KEY_HERE"
+model    = ""            # optional; blank = default for that provider
+```
+
+| Provider | Key from | Default model |
+|---|---|---|
+| anthropic | console.anthropic.com → API keys | claude-sonnet-5-5 |
+| openai | platform.openai.com → API keys | gpt-4o-mini |
+| gemini | aistudio.google.com → Get API key | gemini-2.5-flash |
+| groq | console.groq.com → API keys | llama-3.3-70b-versatile |
+
+> **Data confidentiality:** the assistant sends tracker rows (supplier names, prices, PO details) to the provider.
+> Paid API plans from Anthropic and OpenAI do not use API data for training by default. Free tiers (Gemini free,
+> Groq free) may have different terms. Check them before using real supplier pricing.
+
 ## Permanent saving (GitHub) — required on Streamlit Cloud
 
 Without this, Streamlit Cloud forgets every change on refresh. With it, every **Save** writes `npd_data.json`
